@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -90,16 +91,22 @@ class GameScreen(
                             .fillMaxWidth()
                             .padding(vertical = 10.dp),
                     )
-                    BoardView(
-                        ui = ui,
-                        onTap = viewModel::onSquareTap,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 6.dp),
-                    )
-                    LightScrollView(
+                    // Weighted box so the board aspect-fits the REMAINING
+                    // height — a full-width board overflows the 1080x1240
+                    // panel and pushes the move list and RESIGN off-screen.
+                    Box(
                         Modifier
                             .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 6.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BoardView(ui = ui, onTap = viewModel::onSquareTap)
+                    }
+                    LightScrollView(
+                        Modifier
+                            .height(96.dp)
+                            .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp)
                     ) {
                         LightText(
