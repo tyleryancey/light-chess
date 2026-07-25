@@ -22,7 +22,8 @@ data class GameRow(
 
 data class HomeUiState(
     val loading: Boolean = true,
-    val rows: List<GameRow> = emptyList(),
+    val ongoing: List<GameRow> = emptyList(),
+    val finished: List<GameRow> = emptyList(),
 )
 
 class HomeViewModel(private val store: GameStore) : LightViewModel<Unit>() {
@@ -59,7 +60,15 @@ class HomeViewModel(private val store: GameStore) : LightViewModel<Unit>() {
                     ongoing = g.outcome == null,
                 )
             }
-            _ui.update { HomeUiState(loading = false, rows = rows) }
+            // Live games above the finite archive (charter: finished games
+            // are an archive, not clutter among the live ones).
+            _ui.update {
+                HomeUiState(
+                    loading = false,
+                    ongoing = rows.filter { row -> row.ongoing },
+                    finished = rows.filter { row -> !row.ongoing },
+                )
+            }
         }
     }
 }

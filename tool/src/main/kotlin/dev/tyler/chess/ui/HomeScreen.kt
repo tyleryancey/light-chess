@@ -55,7 +55,7 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeVi
                     .background(LightThemeTokens.colors.background)
             ) {
                 LightTopBar(center = LightTopBarCenter.Text("CHESS"))
-                if (ui.rows.isEmpty()) {
+                if (ui.ongoing.isEmpty() && ui.finished.isEmpty()) {
                     Box(
                         Modifier
                             .weight(1f)
@@ -72,8 +72,19 @@ class HomeScreen(sealedActivity: SealedLightActivity) : LightScreen<Unit, HomeVi
                             .weight(1f)
                             .padding(horizontal = 16.dp)
                     ) {
-                        ui.rows.forEach { row ->
+                        ui.ongoing.forEach { row ->
                             GameRowView(row) { openGame(row.id) }
+                        }
+                        if (ui.finished.isNotEmpty()) {
+                            LightText(
+                                "FINISHED",
+                                variant = LightTextVariant.Fine,
+                                lighten = true,
+                                modifier = Modifier.padding(top = 18.dp, bottom = 4.dp),
+                            )
+                            ui.finished.forEach { row ->
+                                GameRowView(row) { openGame(row.id) }
+                            }
                         }
                     }
                 }

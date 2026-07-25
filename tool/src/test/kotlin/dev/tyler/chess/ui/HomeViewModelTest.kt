@@ -48,12 +48,13 @@ class HomeViewModelTest {
 
         val ui = vm.ui.value
         assertFalse(ui.loading, "loaded")
-        assertEquals(2, ui.rows.size, "both games listed")
-        assertEquals(ongoing, ui.rows[0].id, "most recently updated first")
-        assertEquals("Gentle — playing White", ui.rows[0].title, "level and side")
-        assertEquals("The computer is to move", ui.rows[0].subtitle, "one ply in, black to move")
-        assertTrue(ui.rows[0].ongoing, "still live")
-        assertEquals("Resigned", ui.rows[1].subtitle, "archived state")
-        assertFalse(ui.rows[1].ongoing, "archived")
+        assertEquals(1, ui.ongoing.size, "one live game")
+        assertEquals(1, ui.finished.size, "one archived game")
+        assertEquals(ongoing, ui.ongoing[0].id, "live game in the live section")
+        assertEquals("Gentle — playing White", ui.ongoing[0].title, "level and side")
+        assertEquals("The computer is to move", ui.ongoing[0].subtitle, "one ply in, black to move")
+        assertTrue(ui.ongoing[0].ongoing, "still live")
+        assertEquals("Resigned", ui.finished[0].subtitle, "archived state")
+        assertFalse(ui.finished[0].ongoing, "archived")
     }
 }

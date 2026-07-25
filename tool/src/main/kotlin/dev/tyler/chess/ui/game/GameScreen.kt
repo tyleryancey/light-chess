@@ -89,7 +89,7 @@ class GameScreen(
                         align = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 10.dp),
+                            .padding(vertical = 4.dp),
                     )
                     // Weighted box so the board aspect-fits the REMAINING
                     // height — a full-width board overflows the 1080x1240
@@ -98,16 +98,16 @@ class GameScreen(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
-                            .padding(horizontal = 6.dp),
+                            .padding(horizontal = 2.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         BoardView(ui = ui, onTap = viewModel::onSquareTap)
                     }
                     LightScrollView(
                         Modifier
-                            .height(96.dp)
+                            .height(64.dp)
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
                     ) {
                         LightText(
                             text = movetext(ui.sans),
