@@ -175,6 +175,39 @@ class GameViewModelTest {
         assertEquals(4, store.moves(id).size, "no extra moves computed")
     }
 
+    // Cross-module sweep regression: process death between the mating move's
+    // insert and finishGame leaves outcome null — open() must heal the row
+    // from the replayed truth so the games list stops showing it as live.
+    @Test
+    fun openHealsAGamesRowOrphanedBeforeFinishGame() = runTest(dispatcher) {
+        val id = store.createGame(Bot.LEVEL_GENTLE, WHITE, 500L)
+        val foolsMate = listOf("f2f3", "e7e5", "g2g4", "d8h4")
+        foolsMate.forEachIndexed { i, uci -> store.appendMove(id, MoveRecord(i, uci, "-"), 600L + i) }
+        // outcome deliberately left null: the "orphaned row" state.
+        val vm = vm(gameId = id, spec = null)
+        advanceUntilIdle()
+        val record = store.game(id)!!
+        assertEquals(OUTCOME_BOT_WIN, record.outcome, "outcome reconciled from replay")
+        assertEquals("CHECKMATE", record.endReason, "end reason reconciled")
+        assertTrue(vm.ui.value.finished, "opens as archive")
+    }
+
+    @Test
+    fun resignDoesNotReRenderTheBoard() = runTest(dispatcher) {
+        val vm = vm()
+        advanceUntilIdle()
+        vm.onSquareTap(parseSquare("e2"))
+        vm.onSquareTap(parseSquare("e4"))
+        advanceUntilIdle()
+        val squaresBefore = vm.ui.value.squares
+        vm.requestResign()
+        vm.confirmResign()
+        advanceUntilIdle()
+        assertEquals(squaresBefore, vm.ui.value.squares, "resign must not snapshot the board")
+        assertTrue(vm.ui.value.finished, "archived")
+        assertEquals("Resigned — the computer wins.", vm.ui.value.statusLine, "status set directly")
+    }
+
     @Test
     fun unreadableMoveListVoidsTheGameWithoutCrashing() = runTest(dispatcher) {
         val id = store.createGame(Bot.LEVEL_GENTLE, WHITE, 500L)

@@ -61,9 +61,10 @@ object Bot {
     fun limitsFor(level: Int): SearchLimits = when (level) {
         LEVEL_GENTLE -> SearchLimits(maxDepth = 2, maxNodes = 100_000)
         LEVEL_FAIR -> SearchLimits(maxDepth = 4, maxNodes = 400_000)
-        // Node budget provisional until M3 measures the LP3; the UI passes a
-        // deadline backstop for the ~2 s cap.
-        else -> SearchLimits(maxDepth = 32, maxNodes = 600_000)
+        // LP3-measured (M3): 600k nodes ran 1.58-1.72 s, too close to the
+        // UI's 1.9 s deadline backstop — a deadline that fires breaks
+        // resume determinism, so keep real headroom under it.
+        else -> SearchLimits(maxDepth = 32, maxNodes = 500_000)
     }
 
     private fun windowFor(level: Int): Int = when (level) {
@@ -72,7 +73,14 @@ object Bot {
         else -> 0
     }
 
-    /** Returns a legal move for the side to move, or [NO_MOVE] if the game is over. */
+    /**
+     * Returns a legal move for the side to move, or [NO_MOVE] if the game is
+     * over. Synchronized: a screen backing out mid-think leaves its aborting
+     * search running briefly, and a new game's think must not interleave
+     * with it on the shared transposition table — the new caller waits the
+     * few milliseconds the abort takes instead.
+     */
+    @Synchronized
     fun chooseMove(
         board: Board,
         level: Int,

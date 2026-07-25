@@ -74,6 +74,11 @@ data class GameUiState(
  * Bot searches run on [botDispatcher] with cancellation wired to this
  * coroutine's job, so backing out of the screen aborts the search within a
  * few thousand nodes and the interrupted move is never written.
+ *
+ * Seeds derive from (gameId, ply), so a resumed think recomputes the same
+ * move the interrupted process would have chosen — unless the wall-clock
+ * deadline backstop fired, which by design trades that determinism for the
+ * charter's ~2 s think promise.
  */
 class GameViewModel(
     private val existingGameId: Long?,
@@ -122,6 +127,19 @@ class GameViewModel(
             // Charter rule: an unreadable record voids the game, never crashes.
             _ui.update { it.copy(loading = false, finished = true, statusLine = "This game's record is unreadable.") }
             return
+        }
+        // Heal a games row orphaned by process death between the final move's
+        // insert and finishGame: the moves are the truth, the row is cache.
+        val replayedStatus = board.status()
+        if (!resigned && record.outcome == null && replayedStatus != GameStatus.ONGOING) {
+            val outcome = when {
+                replayedStatus == GameStatus.CHECKMATE && board.sideToMove == humanColor -> OUTCOME_BOT_WIN
+                replayedStatus == GameStatus.CHECKMATE -> OUTCOME_HUMAN_WIN
+                else -> OUTCOME_DRAW
+            }
+            withContext(NonCancellable) {
+                store.finishGame(gameId, outcome, replayedStatus.name, now())
+            }
         }
         _ui.update {
             it.copy(
@@ -217,8 +235,22 @@ class GameViewModel(
             withContext(NonCancellable) {
                 store.finishGame(gameId, OUTCOME_BOT_WIN, END_REASON_RESIGNED, now())
             }
-            _ui.update { it.copy(confirmingResign = false, promotionFrom = -1, promotionTo = -1) }
-            publish(lastFrom = _ui.value.lastMoveFrom, lastTo = _ui.value.lastMoveTo)
+            // No publish(): a resign can land while the search is mutating the
+            // board on another thread, and publish snapshots the board. Only
+            // status fields change; the last stable position stays on screen.
+            _ui.update {
+                it.copy(
+                    confirmingResign = false,
+                    promotionFrom = -1,
+                    promotionTo = -1,
+                    selected = -1,
+                    legalTargets = emptySet(),
+                    checkSquare = -1,
+                    thinking = false,
+                    finished = true,
+                    statusLine = "Resigned — the computer wins.",
+                )
+            }
         }
     }
 
